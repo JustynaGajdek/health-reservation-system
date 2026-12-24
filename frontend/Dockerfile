@@ -21,6 +21,6 @@ COPY nginx.conf /etc/nginx/conf.d/
 # Copy built static files from the build stage
 COPY --from=build /app/dist .
 
-# Expose port 80 and start Nginx
+# Expose port 8080 and start Nginx
 EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]
