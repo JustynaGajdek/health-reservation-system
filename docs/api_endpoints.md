@@ -1,16 +1,19 @@
+# Health Reservation System API
 
-# API Endpoints – Health Reservation System
+Paths are relative to the backend (locally `http://localhost:8080`). Send JSON for request bodies and use `Authorization: Bearer <token>` for authenticated requests. Each section links to its Spring controller. See [Swagger UI](http://localhost:8080/swagger-ui/index.html) for the running application’s schemas.
 
-This document lists the main REST API endpoints used in the backend application. Each endpoint includes its HTTP method, route, expected request/response, and access control.
+## [Auth](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/AuthController.java)
 
----
-
-## 🔐 Authentication & Registration
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| POST | `/auth/login` | `LoginDto` | Authenticate user |
+| POST | `/auth/register` | `SignUpDto` | Register user |
+| GET | `/auth/me` | — | Get current user |
 
 ### `POST /auth/login`
 Authenticate user and return JWT token.
 
-**Request body `LoginDTO`:**
+**Request body `LoginDto`:**
 ```json
 {
   "email": "user@example.com",
@@ -47,181 +50,88 @@ Account created. Waiting for admin approval.
 ```
 **Access:** Public
 
----
+## [Appointment](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/AppointmentController.java)
 
-## 👤 User Management
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| POST | `/appointments/request` | `AppointmentRequestDto` | Request appointment |
+| GET | `/appointments/mine` | — | Get my appointments |
+| PATCH | `/appointments/{id}/cancel-request` | — | Request cancellation |
 
-### `GET /admin/users`
-List all registered users.
+### Request a visit
 
-**Response:**
-```json
-[
-  {
-    "id": 1,
-    "email": "john@example.com",
-    "role": "PATIENT",
-    "status": "PENDING"
-  },
-  ...
-]
-```
-**Access:** `ADMIN`
+Use an existing doctor ID and a future local date and time. The appointment type is either `STATIONARY` or `TELECONSULTATION`.
 
-
-
-### `PUT /admin/users/{id}/approve`
-Activate a user by ID.
-
-**Access:** `ADMIN`
-
-
-
-### `DELETE /admin/users/{id}`
-Delete a user by ID.
-
-**Access:** `ADMIN`
-
----
-
-## 🧾 Receptionist Endpoints
-
-### `POST /receptionist/appointments`
-Create appointment for patient.  
-**Request body:** `AppointmentCreateDTO`  
-**Access:** RECEPTIONIST
-
-### `PUT /receptionist/appointments/{id}/cancel`
-Cancel appointment (confirmed by receptionist).  
-**Access:** RECEPTIONIST
----
-
-## 👤 Patient Endpoints
-
-### `GET /patient/appointments`
-List your own appointments.  
-**Access:** PATIENT
-
-### `POST /patient/appointments`
-Request new appointment (status: PENDING).  
-**Access:** PATIENT
-
-### `DELETE /patient/appointments/{id}`
-Cancel pending appointment.  
-**Access:** PATIENT
-
----
-
-## 👨‍⚕️ Doctor Endpoints
-
-### `GET /doctor/appointments`
-Get assigned appointments.  
-**Access:** DOCTOR
-
-### `PUT /doctor/appointments/{id}/complete`
-Mark appointment as completed.  
-**Access:** DOCTOR
-
----
-
-## 📅 Shared Appointment Endpoints
-
-### `GET /appointments`
-List upcoming or past appointments for current user.
-**Access:** `PATIENT`, `DOCTOR`
-
-### `POST /appointments`
-Book a new appointment.
-**Access:** `PATIENT`
-
-### `PUT /appointments/{id}/confirm`
-Confirm a pending appointment.
-**Access:** `DOCTOR`, `RECEPTIONIST`
-
-### `DELETE /appointments/{id}`
-Cancel an appointment.
-**Access:** `PATIENT`, `RECEPTIONIST`
-
----
-
-## 💊 Prescriptions 
-
-### `POST /prescriptions`
-
-Create a new prescription for the current patient.
-
-**Access:** `PATIENT`, `DOCTOR`
-
-### `GET /prescriptions/my`
-
-List prescriptions of the current patient.
-
-**Access:** `PATIENT`
-
-### `GET /prescriptions/by-patient?patientId={id}`
-
-List prescriptions by patient ID.
-
-**Access:** `DOCTOR`, `RECEPTIONIST`
-
-
-### `GET /prescriptions/by-appointment?appointmentId={id}`
-
-List prescriptions associated with a specific appointment.
-
-**Access:** `DOCTOR`, `RECEPTIONIST`
-
----
-
-## 💉 Vaccinations 
-
-### `POST /receptionist/vaccinations/appointments`
-Schedule vaccination appointment for patient.  
-**Request body:** `VaccinationAppointmentDTO`  
-**Access:** RECEPTIONIST
-
-### `PUT /doctor/vaccinations/appointments/{id}/approve`
-Approve qualification for vaccination.  
-**Access:** DOCTOR
-
-### `POST /doctor/vaccinations`
-Perform vaccination.  
-**Request body:** `VaccinationCreateDTO`  
-**Access:** DOCTOR
-
-### `GET /patient/vaccinations`
-List completed vaccinations.  
-**Access:** PATIENT
-
----
-
-## 🛑 Error Response Example
 ```json
 {
-  "timestamp": "2025-05-07T18:00:00",
-  "status": 401,
-  "error": "Unauthorized",
-  "message": "Invalid credentials",
-  "path": "/login"
-}
-```
-```json
-{
-  "timestamp": "2025-05-20T12:34:56.789+00:00",
-  "status": 403,
-  "error": "Forbidden",
-  "path": "/admin/users"
+  "preferredDateTime": "2030-05-21T09:30:00",
+  "appointmentType": "TELECONSULTATION",
+  "doctorId": 42
 }
 ```
 
----
+A successful request returns **201 Created** and an `AppointmentDto`. Patients and doctors can retrieve their own appointments with `GET /appointments/mine`. Patients can request cancellation with `PATCH /appointments/{id}/cancel-request`. The controller returns **204 No Content** when the request succeeds. Reception staff have a separate cancellation endpoint under `/reception`.
 
-> ℹ️ Note: Use this document as a contract between frontend and backend. Actual 
-> implementations may evolve; always refer to the live Swagger UI 
-> at http://localhost:8080/swagger-ui/index.html for up-to-date specifications.
-> 
----
-_Generated on 2025-05-20_  
-_API version: v1.0_
+## [Receptionist](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/ReceptionistController.java)
 
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| GET | `/reception/appointments/unassigned` | — | Get unassigned appointments |
+| PUT | `/reception/appointments/{id}/assign` | `AssignAppointmentDto` | Assign appointment |
+| POST | `/reception/appointments` | `AppointmentCreationDto` | Create appointment on site |
+| DELETE | `/reception/appointments/{id}` | — | Cancel appointment |
+| PUT | `/reception/receptionist/users/reject/{id}` | — | Reject user |
+| GET | `/reception/users/pending` | — | Get pending users |
+| POST | `/reception/patients` | `PatientDto` | Create patient |
+| GET | `/reception/patients` | — | Get all patients |
+| GET | `/reception/patients/{id}` | — | Get patient |
 
+## [Patient](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/PatientController.java)
+
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| GET | `/patient/profile` | — | Get profile |
+| PUT | `/patient/profile` | `UserDto` | Update profile |
+| GET | `/patient/by-pesel/{pesel}` | — | Find patient by PESEL |
+
+## [Doctor](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/DoctorController.java)
+
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| GET | `/doctor/profile` | — | Get my profile |
+| GET | `/doctor/patients/{id}` | — | Get patient by ID |
+
+## [Prescription](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/PrescriptionController.java)
+
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| POST | `/prescriptions` | `PrescriptionDto` | Create prescription |
+| GET | `/prescriptions/by-appointment` | `appointmentId` (query) | Get prescriptions for appointment |
+| GET | `/prescriptions/my` | — | Get my prescriptions |
+| GET | `/prescriptions/by-patient` | `patientId` (query) | Get prescriptions by patient |
+
+## [Vaccination](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/VaccinationController.java)
+
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| POST | `/vaccinations/patient/{id}` | `VaccinationDto` | Add vaccination |
+| GET | `/vaccinations/patient` | — | Get my vaccinations |
+
+## [Admin](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/AdminController.java)
+
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| GET | `/admin/dashboard` | — | Admin dashboard |
+| GET | `/admin/users` | — | Get all users |
+| DELETE | `/admin/users/{id}` | — | Delete user |
+| GET | `/admin/users/pending` | — | Get pending users |
+| PUT | `/admin/users/{id}/approve` | — | Approve user |
+| POST | `/admin/staff/registerDoctor` | `SignUpDto` | Register doctor |
+| POST | `/admin/staff/registerReceptionist` | `SignUpDto` | Register receptionist |
+| POST | `/admin/staff/registerNurse` | `SignUpDto` | Register nurse |
+
+## [Public information](../backend/src/main/java/com/justynagajdek/healthreservationsystem/controller/PublicInfoController.java)
+
+| Method | Path | Body or query parameter | Operation |
+| --- | --- | --- | --- |
+| GET | `/api/info` | — | Get welcome message |

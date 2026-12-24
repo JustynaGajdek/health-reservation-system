@@ -1,8 +1,10 @@
 # Health Reservation System
 
-> This project is being developed as a personal portfolio project and showcases a role-based medical appointment system.
+A medical appointment booking app with a Java 17 and Spring Boot API, role-based access, PostgreSQL, Liquibase and a React frontend.
 
-A full-stack medical appointment booking system that allows patients to register, schedule appointments (stationary or teleconsultation), request prescriptions, and track vaccination history. Receptionists and doctors confirm appointments, and administrators manage user approvals.
+Patients can request in-person visits or teleconsultations, view their appointments and ask to cancel a visit. Reception staff can assign appointments to doctors. Administrators manage user approvals.
+
+[Architecture](docs/ARCHITECTURE.md) · [API reference](docs/api_endpoints.md) · [Database diagram](docs/db_schema_diagram.png.png)
 
 ## 🚀 Tech Stack
 
@@ -33,15 +35,15 @@ A full-stack medical appointment booking system that allows patients to register
 * User registration with account status (PENDING → ACTIVE)
 * Role-based access: PATIENT, DOCTOR, RECEPTIONIST, ADMIN
 * JWT-based login and authorization
-* Appointment booking and confirmation
-* Prescription requests and access control
-* Vaccination tracking with qualification and execution flow
+* Appointment requests, assignment and cancellation
+* Prescription creation and retrieval
+* Vaccination records
 * Admin user management (view, approve, delete users)
 * Swagger UI documentation at `/swagger-ui/index.html`
 * Fullstack Docker support (backend + frontend + PostgreSQL via Docker Compose)
 * GitHub Actions CI/CD for backend and frontend
 ---
-## 📁 Project Structure
+## 📁 Project Structure (selected files)
 ```
 health-reservation-system/
 ├── backend/ # Spring Boot backend
@@ -60,12 +62,8 @@ health-reservation-system/
 │   │ │ │  ├── payload/
 │   │ │ │  ├── repository/
 │   │ │ │  └── service/
-│   │ │ └── resources/ # application.properties, Liquibase changelogs
+│   │ │ └── resources/ # application.yml, Liquibase changelogs
 │   │ └── test/ # Unit and integration tests
-│   └── resources/
-│   │  ├── db/
-│   │  ├── static/
-│   │  └── templates/
 │   ├── pom.xml
 │   └── mvnw, mvnw.cmd # Maven wrapper
 │
@@ -92,14 +90,14 @@ health-reservation-system/
 │
 ├── .github/
 │   └── workflows/
-│       ├── backend.yml
+│       ├── backend-ci.yml
 │       └── frontend-ci.yml
 │ 
 ├── docs/ # Technical documentation
 │ ├── ARCHITECTURE.md
 │ ├── api_endpoints.md
 │ ├── database-schema.md
-│ └── db_schema_diagram.png
+│ └── db_schema_diagram.png.png
 │ 
 ├── docker-compose.yml          # Multi-service deployment
 └── README.md
@@ -113,61 +111,28 @@ health-reservation-system/
 * PostgreSQL (or Docker)
 *  Docker & Docker Compose
 
-### 🐳 Dockerized Run (backend + database)
+### Docker Compose
 
-1. Build JAR manually:
-```bash
-cd backend
-./mvnw clean package -DskipTests
+Create a local `backend/.env` file before starting the stack. Replace the placeholders below with local values. Use the same database password in both places. Keep this file out of Git.
+
+```dotenv
+POSTGRES_DB=health_reservation
+POSTGRES_USER=health_app
+POSTGRES_PASSWORD=<local-database-password>
+SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/health_reservation
+SPRING_DATASOURCE_USERNAME=health_app
+SPRING_DATASOURCE_PASSWORD=<local-database-password>
+SPRING_JPA_HIBERNATE_DDL_AUTO=none
+JWT_SECRET=<random-secret-of-at-least-32-bytes>
 ```
-2. Start containers:
-```bash
-cd ..
-docker compose up --build
-```
-_Backend runs on `http://localhost:8080`_
 
-_Frontend (React + Nginx): `http://localhost:3000`_
+From the repository root, run `docker compose up --build`. The backend Dockerfile builds the JAR. Compose exposes the frontend on port 3000, the API on port 8080 and PostgreSQL on host port 5433. The backend container connects to PostgreSQL at `db:5432`.
 
-_PostgreSQL on port `5433`._
+### Local development without Docker
 
----
-### ⚙️ Local dev without Docker
+Export the Spring and JWT variables above in your shell. Set the JDBC URL to your local PostgreSQL host, port and database. Liquibase applies migrations when the backend starts.
 
-**Run backend:**
-```bash
-cd backend
-./mvnw spring-boot:run
-```
-**Run frontend (in a separate terminal):**
-```bash
-cd frontend
-npm install
-npm run dev
-
-```
-_Frontend runs on `http://localhost:3000` and proxies API requests to backend._
-
-**Database setup**
-You must have `PostgreSQL` running locally on `localhost:5432 `
-with user and DB configured as in `application.properties.`
-
-Run Liquibase migrations:
-```
-cd backend
-./mvnw liquibase:update
-```
----
-## ✅ Environment
-Create `.env` file inside `/backend`:
-```env
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/health-reservation-system
-SPRING_DATASOURCE_USERNAME=postgres
-SPRING_DATASOURCE_PASSWORD=asd
-SPRING_JPA_HIBERNATE_DDL_AUTO=update
-JWT_SECRET=your-test-jwt-secret
-```
-Use `.env.example` as a base template.
+In `backend/`, run `./mvnw spring-boot:run`. In a second terminal, run `npm install` and `npm run dev` from `frontend/`. Use the URL printed by Vite.
 
 ---
 ## 🧪 Tests
@@ -194,22 +159,16 @@ cd backend
 ./mvnw test
 ```
 ---
-## 🧪 CI/CD
+## CI/CD
 
-- `backend.yml`: runs on pull requests and pushes to `main`
-    - builds backend with Maven
-    - runs unit & integration tests
-    - supports env variables in CI only
-- `frontend-ci.yml`: runs on pull requests and pushes to `main`
-    - installs dependencies
-    - builds the React app
-    - runs linting and basic frontend checks
+| Component | Checks | Deployment |
+| --- | --- | --- |
+| Backend | [Maven build and tests](.github/workflows/backend-ci.yml) | [Cloud Run workflow](.github/workflows/backend-deploy.yml) |
+| Frontend | [React build](.github/workflows/frontend-ci.yml) | [Cloud Run workflow](.github/workflows/frontend-deploy.yml) |
 
-Workflow file:
-- `.github/workflows/backend.yml`
-- `.github/workflows/frontend-ci.yml`
+CI runs on pull requests and pushes to `main` that touch the corresponding component. Deployment workflows run on matching pushes to `main` or by manual dispatch. See [Actions](https://github.com/JustynaGajdek/health-reservation-system/actions) for the latest results.
+
 ---
-
 ## 📖 API Docs (Swagger UI)
 
 The backend uses [Springdoc OpenAPI](https://springdoc.org/) to automatically generate and serve interactive API documentation.
@@ -219,10 +178,10 @@ To access the documentation locally, start the backend  (`./mvnw spring-boot:run
 `http://localhost:8080/swagger-ui.html`
 
 You can test all available endpoints directly in the browser, including:
-- `POST /login`
-- `POST /register`
+- `POST /auth/login`
+- `POST /auth/register`
 - `GET /admin/users`
-- `PUT /admin/users/approve/{id}`
+- `PUT /admin/users/{id}/approve`
 - ...and more.
 
 Authentication-required endpoints support `Bearer` JWT tokens.
@@ -234,11 +193,9 @@ The Swagger configuration can be found in:
 ---
 
 ## ⚙️ Configuration: `application.yml`
-This project uses `application.yml` instead of `application.properties` for cleaner, structured configuration.
+This project uses `application.yml` instead of `application.yml` for cleaner, structured configuration.
 
 ```yaml
-Main configuration values:
-
 spring:
   datasource:
     url: ${SPRING_DATASOURCE_URL}
@@ -269,6 +226,3 @@ Secrets and credentials are loaded from `.env` or system environment variables (
 
 ## 🧑‍💻 Author
 Justyna Gajdek
-
-## 📄 License
-MIT (to be added)
