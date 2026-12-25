@@ -45,11 +45,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // Sprawdzamy, czy nagłówek Authorization zawiera token Bearer
         if (header != null && header.startsWith("Bearer ")) {
             jwt = header.substring(7);
-            try {
-                username = jwtTokenUtil.getUsernameFromJwtToken(jwt);
-            } catch (Exception e) {
-                System.err.println("Cannot extract username from token: " + e.getMessage());
-            }
+            username = jwtTokenUtil.getUsernameFromJwtToken(jwt);
         }
 
         // Jeśli token jest poprawny i użytkownik nie jest jeszcze uwierzytelniony

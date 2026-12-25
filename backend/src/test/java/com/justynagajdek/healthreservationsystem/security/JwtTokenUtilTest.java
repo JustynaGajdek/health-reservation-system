@@ -1,9 +1,11 @@
 package com.justynagajdek.healthreservationsystem.security;
 
 import com.justynagajdek.healthreservationsystem.jwt.JwtTokenUtil;
-import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,6 +40,15 @@ class JwtTokenUtilTest {
     public void testValidateToken_InvalidToken() {
         String invalidToken = "invalid.token.value";
         assertFalse(jwtTokenUtil.validateJwtToken(invalidToken));
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void doesNotLogRejectedCredentials(CapturedOutput output) {
+        String token = "test-marker-without-dots";
+        assertNull(jwtTokenUtil.getUsernameFromJwtToken(token));
+        assertFalse(jwtTokenUtil.validateJwtToken(token));
+        assertFalse(output.getAll().contains(token));
     }
 
     @Test
