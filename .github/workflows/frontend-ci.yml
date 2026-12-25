@@ -40,5 +40,8 @@ jobs:
           docker build --build-arg "VITE_API_URL=$VITE_API_URL" -t health-frontend-ci .
           docker run --rm -d --name frontend-ci -p 127.0.0.1:3000:8080 health-frontend-ci
           trap 'docker stop frontend-ci' EXIT
-          curl --retry 5 --retry-connrefused --fail --silent --show-error http://127.0.0.1:3000/ > /dev/null
+          # Docker can reset connections while Nginx is still starting.
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 \
+            --fail --silent --show-error --output /tmp/health-index.html http://127.0.0.1:3000/
+          grep -Fq '/assets/' /tmp/health-index.html
           docker exec frontend-ci sh -c 'grep -Fq "$1" /usr/share/nginx/html/assets/*.js' sh "$VITE_API_URL"
