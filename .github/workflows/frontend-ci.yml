@@ -23,13 +23,22 @@ jobs:
         with:
           node-version: 24
           cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         working-directory: frontend
         run: npm ci
-    #  - name: Lint
-    #   working-directory: frontend
-     #   run: npm run lint
       - name: Build
         working-directory: frontend
         run: npm run build
 
+      - name: Check the API URL in the image and the Nginx listener
+        working-directory: frontend
+        env:
+          VITE_API_URL: https://api.example.invalid
+        run: |
+          set -euo pipefail
+          docker build --build-arg "VITE_API_URL=$VITE_API_URL" -t health-frontend-ci .
+          docker run --rm -d --name frontend-ci -p 127.0.0.1:3000:8080 health-frontend-ci
+          trap 'docker stop frontend-ci' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent --show-error http://127.0.0.1:3000/ > /dev/null
+          docker exec frontend-ci sh -c 'grep -Fq "$1" /usr/share/nginx/html/assets/*.js' sh "$VITE_API_URL"

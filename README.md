@@ -17,8 +17,8 @@ Patients can request in-person visits or teleconsultations, view their appointme
 * Docker Compose – backend & database
 
 **Frontend**
-* React 18 (Vite)
-* React Router v6+
+* React 19 (Vite)
+* React Router v7
 * Context API (auth state)
 * Axios (API layer with token handling)
 * Bootstrap + custom CSS
@@ -107,9 +107,9 @@ health-reservation-system/
 
 **Prerequisites**
 * Java 17+
-* Node.js (for frontend)
+* Node.js 24 (for frontend development)
 * PostgreSQL (or Docker)
-*  Docker & Docker Compose
+*Docker & Docker Compose
 
 ### Docker Compose
 
@@ -132,7 +132,7 @@ From the repository root, run `docker compose up --build`. The backend Dockerfil
 
 Export the Spring and JWT variables above in your shell. Set the JDBC URL to your local PostgreSQL host, port and database. Liquibase applies migrations when the backend starts.
 
-In `backend/`, run `./mvnw spring-boot:run`. In a second terminal, run `npm install` and `npm run dev` from `frontend/`. Use the URL printed by Vite.
+In `backend/`, run `sh mvnw spring-boot:run`. In a second terminal, run `npm ci` and `npm run dev -- --port 3000 --strictPort` from `frontend/`. Open `http://localhost:3000`. If you change ports, set `FRONTEND_ORIGIN` on the backend to the exact browser origin and `VITE_API_URL` on the frontend to the API origin.
 
 ---
 ## 🧪 Tests
@@ -148,15 +148,15 @@ The project includes both unit and integration tests, covering:
 
 **🔄 Integration tests:**
 - Authentication & registration flows
-- Appointment and vaccination scenarios
+- Appointment, prescription and vaccination scenarios
 - Spring context bootstrapping
 
-All tests run via **Maven Surefire** in CI/CD.
+Maven Surefire runs the backend tests. Integration tests need a running Docker engine. Testcontainers starts PostgreSQL and Liquibase creates its schema.
 
 You can run them locally with:
 ```
 cd backend
-./mvnw test
+sh mvnw test
 ```
 ---
 ## CI/CD
@@ -164,16 +164,24 @@ cd backend
 | Component | Checks | Deployment |
 | --- | --- | --- |
 | Backend | [Maven build and tests](.github/workflows/backend-ci.yml) | [Cloud Run workflow](.github/workflows/backend-deploy.yml) |
-| Frontend | [React build](.github/workflows/frontend-ci.yml) | [Cloud Run workflow](.github/workflows/frontend-deploy.yml) |
+| Frontend | [React build and Nginx smoke test](.github/workflows/frontend-ci.yml) | [Cloud Run workflow](.github/workflows/frontend-deploy.yml) |
 
 CI runs on pull requests and pushes to `main` that touch the corresponding component. Deployment workflows run on matching pushes to `main` or by manual dispatch. See [Actions](https://github.com/JustynaGajdek/health-reservation-system/actions) for the latest results.
+
+### Cloud Run configuration
+
+The frontend workflow reads the deployed `health-backend` URL and passes it to Docker as `VITE_API_URL`. Vite embeds this public value at build time. Rebuild the frontend if the API URL changes.
+
+The backend accepts requests from a single browser origin. Set the GitHub Actions repository variable `FRONTEND_ORIGIN` to an HTTPS origin without a trailing slash if you use a custom domain or are setting up the services for the first time. Otherwise the workflow looks up `health-frontend` in the configured region. The deployer needs read access to the services it looks up.
+
+For a new environment, configure the intended frontend origin first, deploy the backend, then deploy the frontend. Verify the actual origin against the configured value before testing sign-in. Deployments run independently of CI on matching pushes to `main`.
 
 ---
 ## 📖 API Docs (Swagger UI)
 
 The backend uses [Springdoc OpenAPI](https://springdoc.org/) to automatically generate and serve interactive API documentation.
 
-To access the documentation locally, start the backend  (`./mvnw spring-boot:run` or via Docker) and go to:
+To access the documentation locally, start the backend  (`sh mvnw spring-boot:run` or via Docker) and go to:
 
 `http://localhost:8080/swagger-ui.html`
 
@@ -193,7 +201,7 @@ The Swagger configuration can be found in:
 ---
 
 ## ⚙️ Configuration: `application.yml`
-This project uses `application.yml` instead of `application.yml` for cleaner, structured configuration.
+Liquibase manages the schema. Hibernate schema updates are disabled by default.
 
 ```yaml
 spring:
@@ -210,12 +218,12 @@ app:
   jwtSecret: ${JWT_SECRET}
   jwtExpirationMs: 3600000
 ```
-Secrets and credentials are loaded from `.env` or system environment variables (e.g. in Docker Compose or CI pipelines).
+Docker Compose reads `backend/.env`. When running Spring directly, export the variables in your shell.
 
 ## 📚 Documentation
 - [Architecture Overview](docs/ARCHITECTURE.md)
 - [API Endpoints](docs/api_endpoints.md)
-- [Full Database Documentation (PL)](docs/database-schema.md)
+- [Database schema](docs/database-schema.md)
 - [ER Diagram](docs/db_schema_diagram.png.png)
 - [Swagger UI – interactive API docs](http://localhost:8080/swagger-ui.html)
 

@@ -28,8 +28,18 @@ jobs:
       # 3) Build & push the Docker image into Artifact Registry.
       - name: Build & Push Docker image
         working-directory: frontend
+        env:
+          GCP_REGION: ${{ secrets.GCP_REGION }}
         run: |
+          set -euo pipefail
+          api_url="$(gcloud run services describe health-backend \
+            --region "$GCP_REGION" --format='value(status.url)')"
+          if [[ ! "$api_url" =~ ^https://[a-z0-9.-]+\.run\.app$ ]]; then
+            echo "::error::Could not resolve the HTTPS URL for health-backend."
+            exit 1
+          fi
           docker build \
+            --build-arg "VITE_API_URL=$api_url" \
             -t europe-west1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/health-repo/health-frontend:${{ github.sha }} \
             .
           # Make sure gcloud is authenticated for docker pushes:
