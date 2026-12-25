@@ -8,7 +8,9 @@ RUN npm ci
 
 # Copy source code and build
 COPY . .
-RUN npm run build
+# Vite embeds this public URL into the JS bundle during the build.
+ARG VITE_API_URL=http://localhost:8080
+RUN test -n "$VITE_API_URL" && npm run build
 
 # Stage 2: Serve the build with Nginx
 FROM nginx:stable-alpine
