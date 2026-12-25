@@ -9,8 +9,8 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO}
-    show-sql: true
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:none}
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
@@ -25,4 +25,4 @@ app:
 
 logging:
   level:
-    org.springframework.security: DEBUG
+    org.springframework.security: INFO

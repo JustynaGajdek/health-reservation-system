@@ -91,22 +91,26 @@ Holds visit details booked by patients.
 | doctor_id         | FK → doctors(id)                    |
 | appointment_type  | Enum: STATIONARY, TELECONSULTATION  |
 | appointment_date  | Date & time of the appointment      |
-| status            | Enum: PENDING, CONFIRMED, CANCELLED |
+| status            | PENDING, CONFIRMED, CANCELED, CANCEL_REQUESTED |
 | created_at        | Timestamp                           |
 
 ---
 
 ### 6️⃣ `prescriptions` table
 
-Stores issued prescriptions.
+New prescriptions reference an appointment and store the medication and dosage separately. Older records keep their original free text and direct patient and doctor references. The database requires at least one complete representation.
 
 | Column                | Description               |
 | --------------------- | ------------------------- |
 | id                    | Primary key               |
-| patient_id            | FK → patients(id)         |
-| doctor_id             | FK → doctors(id)          |
-| issue_date            | Date of issue             |
-| prescription_details  | Medication list           |
+| appointment_id        | FK → appointments(id)     |
+| medicine_name         | Medication name           |
+| dosage                | Dosage                    |
+| instructions          | Optional instructions     |
+| issue_date            | Maps to `issuedAt`         |
+| patient_id            | Original patient reference |
+| doctor_id             | Original doctor reference |
+| prescription_details  | Original free text        |
 | status                | PENDING, READY, COMPLETED |
 
 ---

@@ -6,7 +6,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
-    show-sql: true
+    show-sql: false
   liquibase:
     enabled: true
 
@@ -16,5 +16,5 @@ app:
 
 logging:
   level:
-    org.springframework: DEBUG
-    com.justynagajdek: DEBUG
+    org.springframework: INFO
+    com.justynagajdek: INFO
