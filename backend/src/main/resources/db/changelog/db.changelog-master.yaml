@@ -11,7 +11,5 @@ databaseChangeLog:
       file: db/changelog/changelog-005-insert-test-staff.yaml
   - include:
       file: db/changelog/changelog-006-insert-test-appointments.yaml
-
-
-
-
+  - include:
+      file: db/changelog/changelog-007-prescription-fields.sql

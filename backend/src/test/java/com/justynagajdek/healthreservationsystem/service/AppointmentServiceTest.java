@@ -13,12 +13,15 @@ import com.justynagajdek.healthreservationsystem.enums.Role;
 import com.justynagajdek.healthreservationsystem.repository.AppointmentRepository;
 import com.justynagajdek.healthreservationsystem.repository.DoctorRepository;
 import com.justynagajdek.healthreservationsystem.repository.UserRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -51,10 +54,15 @@ public class AppointmentServiceTest {
         SecurityContextHolder.setContext(context);
     }
 
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
     void shouldCreateAppointmentWithPendingStatus() {
         AppointmentRequestDto dto = new AppointmentRequestDto();
-        dto.setPreferredDateTime(LocalDateTime.of(2025, 6, 1, 14, 0));
+        dto.setPreferredDateTime(LocalDateTime.now().plusDays(1));
         dto.setAppointmentType(AppointmentType.STATIONARY);
         dto.setDoctorId(1L);
 
@@ -77,6 +85,25 @@ public class AppointmentServiceTest {
         assertThat(saved.getPatient()).isEqualTo(patient);
         assertThat(saved.getDoctor()).isEqualTo(doctor);
         assertThat(saved.getStatus()).isEqualTo(AppointmentStatus.PENDING);
+        assertThat(saved.getAppointmentDate()).isEqualTo(dto.getPreferredDateTime());
+    }
+
+    @Test
+    void shouldRejectAnAppointmentInThePast() {
+        UserEntity user = new UserEntity();
+        user.setPatient(new PatientEntity());
+        when(userRepository.findByEmail("patient@example.com")).thenReturn(Optional.of(user));
+
+        AppointmentRequestDto dto = new AppointmentRequestDto();
+        dto.setDoctorId(1L);
+        dto.setAppointmentType(AppointmentType.STATIONARY);
+        dto.setPreferredDateTime(LocalDateTime.now().minusDays(1));
+
+        assertThatThrownBy(() -> appointmentService.createPendingAppointment(dto))
+                .isInstanceOfSatisfying(ResponseStatusException.class, error ->
+                        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
+                .hasMessageContaining("Cannot book an appointment in the past");
+        verify(appointmentRepository, never()).save(any(AppointmentEntity.class));
     }
 
     @Test

@@ -31,31 +31,27 @@ public class JwtTokenUtil {
 
     public String getUsernameFromJwtToken(String token) {
         if (token == null || !token.contains(".")) {
-            System.err.println("Invalid or missing token: " + token);
             return null;
         }
 
         try {
-        return Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .getSubject();
-    } catch (JwtException e) {
-            System.err.println("Failed to parse token: " + e.getMessage());
+            return Jwts.parser()
+                    .verifyWith(getSigningKey())
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload()
+                    .getSubject();
+        } catch (JwtException | IllegalArgumentException invalidToken) {
             return null;
         }
     }
-
 
     public boolean validateJwtToken(String authToken) {
         try {
             Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(authToken);
             return true;
-        } catch (JwtException e) {
-            System.err.println("JWT validation error: " + e.getMessage());
+        } catch (JwtException | IllegalArgumentException invalidToken) {
+            return false;
         }
-        return false;
     }
 }

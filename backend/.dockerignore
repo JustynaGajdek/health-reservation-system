@@ -1,4 +1,5 @@
 # Maven
+target/
 .mvn/
 **/mvnw
 **/mvnw.cmd
@@ -20,3 +21,4 @@ Thumbs.db
 
 # Env/secrets
 .env
+.env.*

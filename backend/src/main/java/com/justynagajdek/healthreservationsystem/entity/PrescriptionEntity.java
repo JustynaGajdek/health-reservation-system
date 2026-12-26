@@ -31,9 +31,6 @@ public class PrescriptionEntity {
     @Column(length = 1000)
     private String instructions;
 
-    @Column
+    @Column(name = "issue_date")
     private LocalDateTime issuedAt = LocalDateTime.now();
-
-    }
-
-
+}
